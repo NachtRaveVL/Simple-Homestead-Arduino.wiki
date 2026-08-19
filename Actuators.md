@@ -31,6 +31,10 @@ This is useful protection for a failed level sensor, stuck route decision, or un
 
 It does not replace a real dry-run protector or motor overload device where one is required.
 
+The same `TerraPump` class can be used for cistern filling, transfer pumps, circulation support, or sump and drainage pumping. A sump pump does not require a separate actuator type. The surrounding sensor and trigger logic determines that the pump should start on a rising water condition and stop after the level falls to the configured low point.
+
+For sump service, the maximum runtime fault can help catch a stuck level condition or a pump that cannot lower the pit as expected. It should be treated as supervisory protection, not as the only flood or motor protection.
+
 ## Valve
 
 `TerraValve` provides simple open and close helpers.
