@@ -1,6 +1,6 @@
 # Terraduino Wiki
 
-Terraduino is a configurable automation controller for homestead resource and environmental systems built around Arduino-compatible microcontrollers. The current version is **Simple-Homestead-Arduino v0.7.0.0**.
+Terraduino is a configurable automation controller for homestead resource and environmental systems built around Arduino-compatible microcontrollers. The current version is **Simple-Homestead-Arduino v0.7**.
 
 The project is aimed at small properties, workshops, gardens, outbuildings, and off-grid or self-sufficiency systems where water, heat, weather, and shared resources need to be monitored or controlled.
 
