@@ -52,9 +52,12 @@ Typical uses include:
 
 * Leak sensors
 * Float switches
+* Sump high-water switches
 * Pump fault contacts
 * Door or hatch contacts
 * Overflow switches
+
+A sump controller can use one float switch for a simple water-present condition, separate low/high floats for pump hysteresis, or an analog/continuous level sensor with threshold triggers. A separate high-water switch is useful when the installation needs an alarm input that is independent of the normal pump-control measurement.
 
 ## Weather Sensors
 
