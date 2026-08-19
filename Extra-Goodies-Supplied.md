@@ -18,6 +18,19 @@ Shows source selection, fill hysteresis, protected reserve, route evaluation, an
 
 Shows rain capture, first flush, storage, and overflow accounting.
 
+### Sump Pump Pattern
+
+A sump or drainage controller can be assembled from the existing sensor, trigger, and actuator pieces even when no dedicated sump object is required. A typical setup uses a level sensor or float switches, separate start and stop thresholds, a `TerraPump`, and an optional independent high-water alarm input.
+
+The control pattern is:
+
+1. Start pumping when the sump reaches the configured high level.
+2. Keep the pump running while the level falls through the hysteresis band.
+3. Stop at the configured low level.
+4. Fault or alarm if maximum runtime, pump feedback, flow, or a separate high-water condition indicates that the pit is not being cleared normally.
+
+The real installation should retain independent flood and electrical protection rather than depending only on the controller.
+
 ### `examples/ThermalStorage`
 
 Shows differential thermal circulation and storage limits.
@@ -66,6 +79,7 @@ These tests are useful for water logic, thermal balancing, persistence, factory 
 A host test cannot prove:
 
 * Pump priming
+* Sump drawdown rate and float-switch placement
 * Real flow
 * Valve direction
 * Leak behavior
