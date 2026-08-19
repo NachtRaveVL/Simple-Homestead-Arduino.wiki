@@ -91,6 +91,24 @@ The result separates:
 
 The discard volume is a plumbing and water-quality design choice. Terraduino only tracks the configured volume and diversion state.
 
+## Sump and Drainage Pumping
+
+A sump is different from a cistern because the normal goal is to remove incoming water rather than preserve it as storage.
+
+Terraduino can build a sump or drainage controller from the existing sensor, trigger, and pump objects:
+
+* A level sensor can report continuous pit level.
+* One or more float switches can provide simple start, stop, or high-water states.
+* Threshold triggers can provide start and stop hysteresis when a continuous level measurement is used.
+* `TerraPump` provides the commanded pump output and maximum continuous runtime protection.
+* Leak, flow, current, or pump-fault measurements can be added when the installation provides them.
+
+The normal control direction is opposite a cistern fill cycle. The pump starts when the sump rises to its configured high level and stops after the level falls to the configured low level. Separate start and stop points keep the pump from rapidly cycling around one threshold.
+
+A discharge path can be represented with a water route when the destination is part of the modeled system. A simple sump that only discharges away from the property does not need a fake storage destination just to operate the pump.
+
+A high-water float or other independent alarm input can be monitored separately from the normal pump-control level. That makes it possible to report a rising-water fault without changing the meaning of the normal start and stop thresholds.
+
 ## Water Balancer
 
 `TerraWaterBalancer` can:
@@ -110,3 +128,5 @@ Terraduino can measure and route water.
 It does not certify that water is potable.
 
 Any drinking-water treatment, backflow prevention, pressure relief, pump protection, sanitation, or code-required safety equipment must remain independent of the controller.
+
+For a sump or drainage system, do not make the Arduino the only protection against flooding. A suitable independent float control, backup pump, high-water alarm, or other fail-safe protection should be used where loss of pumping can damage the building or property. Mains-powered pumps still require correctly rated switching, overload protection, grounding, and installation practices for the actual equipment.
