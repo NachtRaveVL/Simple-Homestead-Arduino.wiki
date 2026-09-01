@@ -1,109 +1,83 @@
 # Extra Goodies Supplied
 
-The Terraduino repository contains examples, source validators, enum tools, UI scaffolding, and host tests in addition to the core source.
+Terraduino includes a few support pieces beyond the controller classes themselves. These are mainly examples, development tests, data/string tools, and optional integration layers used while bringing up a system.
 
 ## Examples
 
-The current `develop` branch includes practical examples for the main domains.
+The example set is intentionally kept small. Each sketch should demonstrate a distinct use case rather than maintaining several near-duplicate configurations.
 
-### `examples/BasicHomestead`
+### BasicHomestead
 
-A small introduction to the controller and common object setup.
+Small controller setup showing the normal lifecycle and a few representative Terra objects.
 
-### `examples/CisternManagement`
+Start here when learning how objects, measurements, reservoirs, and controller registration fit together.
 
-Shows source selection, fill hysteresis, protected reserve, route evaluation, and pump control for a cistern.
+### DataWriter
 
-### `examples/RainwaterCollection`
+Demonstrates Terraduino's persistence/data stream path and is useful when exporting library data instead of keeping everything built into Flash.
 
-Shows rain capture, first flush, storage, and overflow accounting.
+### RemoteSensor
 
-### Sump Pump Pattern
+Shows `TerraRemoteSensor`, externally supplied measurements, and stale/offline handling without tying the sensor object to one transport.
 
-A sump or drainage controller can be assembled from the existing sensor, trigger, and actuator pieces even when no dedicated sump object is required. A typical setup uses a level sensor or float switches, separate start and stop thresholds, a `TerraPump`, and an optional independent high-water alarm input.
+### ThermalStorage
 
-The control pattern is:
+Demonstrates a thermal reservoir and the control objects commonly attached around stored heat.
 
-1. Start pumping when the sump reaches the configured high level.
-2. Keep the pump running while the level falls through the hysteresis band.
-3. Stop at the configured low level.
-4. Fault or alarm if maximum runtime, pump feedback, flow, or a separate high-water condition indicates that the pit is not being cleared normally.
+### WeatherStation
 
-The real installation should retain independent flood and electrical protection rather than depending only on the controller.
+Networked sensor-station example.
 
-### `examples/ThermalStorage`
+The controller owns the weather sensor objects and publishes their measurements through the normal `TerraPublisher` path. WiFi and MQTT are the concrete example transport; the sensor model itself remains independent of MQTT.
 
-Shows differential thermal circulation and storage limits.
+### FullSystem
 
-### `examples/WeatherStation`
+Broader integration example showing multiple reservoirs and connected actuators.
 
-Shows local environmental measurements.
-
-### `examples/RemoteSensor`
-
-Shows transport-neutral remote measurement handling and staleness.
-
-### `examples/FullSystem`
-
-Combines several Terraduino subsystems into a broader controller example.
-
-### `examples/DataWriter`
-
-Provides the current data-writing/export example for persistence and external-data workflows.
-
-### `examples/LocalDashboard`
-
-A transitional local-dashboard example tied to the still-unfinished Terraduino-specific UI layer.
-
-### `examples/UISetup`
-
-Provides the current UI setup scaffold.
-
-The `develop` tree may also contain working or transitional UI examples while the project-specific tcMenu screens are being built.
+This is also the main debug/logging example. Build it with `TERRA_ENABLE_DEBUG_OUTPUT` when inspecting scheduler stages, actuator activity, and normal controller logging.
 
 ## Host Tests
 
-Core software tests can run on a development machine:
+The repository includes a native CMake harness for code that can be tested without an Arduino runtime:
+
+```sh
+./tests/run_tests.sh
+```
+
+or:
 
 ```sh
 cmake -S tests -B build-host
 cmake --build build-host
 ctest --test-dir build-host --output-on-failure
-python3 tests/validate_source.py
 ```
 
-These tests are useful for water logic, thermal balancing, persistence, factory reconstruction, strings, enum decoding, and other hardware-independent behavior.
+The host harness is intentionally limited to standalone code that is meaningful to compile natively. It is not a replacement Arduino compatibility layer.
 
 ## Hardware Tests Still Matter
 
-A host test cannot prove:
+Host tests can catch portable logic and serialization problems, but they cannot validate real GPIO timing, ADC behavior, interrupts, storage hardware, networking stacks, RTCs, pumps, valves, or sensors.
 
-* Pump priming
-* Sump drawdown rate and float-switch placement
-* Real flow
-* Valve direction
-* Leak behavior
-* Pressure transients
-* Tank level calibration
-* Electrical noise
-* Relay or contactor behavior
-* Freeze protection
-* Real thermal response
-
-Use host tests for logic and real hardware for the parts that depend on plumbing, weather, heat, and electricity.
+Examples and hardware bring-up remain part of the validation process.
 
 ## Enum and String Tools
 
-The project includes the generated minimum enum trie and the export/check tooling used to keep string decoding synchronized with the enum vocabulary.
+Terraduino uses the same compact string/enum approach as the sibling controller libraries.
+
+String tables keep repeated text out of normal object code, and generated enum decode data is used for compact JSON/string import paths where supported.
+
+`keywords.txt` is also supplied for Arduino syntax highlighting of the current public Terra types, helpers, and feature flags.
 
 ## Optional UI
 
-The common tcMenu adapter layer is present.
+Terraduino carries the shared tcMenu/display/input infrastructure used by the controller family.
 
-Terraduino-specific menus and screens remain TODO work.
+GUI support can be removed with `TERRA_DISABLE_GUI`. The shared adapter layer is present, while Terra-specific screens and menus are still an area that can grow as the controller surface settles.
 
 ## Optional Networking
 
-Networking is only required for features that actually use a remote transport.
+Networking is not required for normal local control.
 
-The base controller remains local and offline-capable.
+Terraduino can optionally enable WiFi, ESP-AT WiFi, or Ethernet. MQTT support plugs into `TerraPublisher` for sensor-data output rather than changing the sensor classes themselves.
+
+This keeps a local reservoir or thermal controller useful even when no network stack is compiled in.
