@@ -1,47 +1,57 @@
 # Triggers
 
-Triggers turn measurements into condition states.
+Triggers convert an attached sensor measurement into a stable logical state.
 
-They are useful for questions such as:
+Triggers are subobjects, not registered top-level objects. They use `TerraSensorAttachment` and therefore follow the normal identity/attachment path.
 
-* Is the cistern level low?
-* Is pressure too high?
-* Is the outside temperature below freezing?
-* Is flow outside the expected range?
-* Is a measured value inside an acceptable band?
+## Measurement Value Trigger
 
-## Threshold Trigger
+`TerraMeasurementValueTrigger` compares one sensor measurement against a tolerance.
 
-`TerraThresholdTrigger` compares one measurement with a configured threshold.
+It can trigger below or above the configured value depending on `triggerBelow`.
 
-The comparison mode can represent greater-than, less-than, and the other supported threshold relationships.
+Typical uses include:
 
-## Hysteresis
+* Low reservoir threshold
+* High reservoir threshold
+* Freeze threshold
+* Power limit
+* Pressure threshold
 
-The trigger includes a hysteresis value.
+## Measurement Range Trigger
 
-This keeps a measurement hovering around the threshold from rapidly switching the logical state on and off.
+`TerraMeasurementRangeTrigger` uses a low and high boundary.
 
-For pumps, valves, and heaters, that reduces unnecessary cycling.
+It can trigger outside or inside the configured range, making it useful for acceptable operating bands.
 
-## Range Trigger
+## De-trigger Behavior
 
-`TerraRangeTrigger` uses a low and high boundary.
+The trigger base provides two anti-chatter controls:
 
-It is useful when the meaningful condition is a band rather than one edge.
+* De-trigger tolerance
+* De-trigger delay
 
-## Invalid Measurements
+This lets the trigger require a meaningful move away from the threshold, and optionally a stable period, before returning to its inactive state.
 
-A trigger should only act on a valid measurement.
+## Reservoir Trigger Roles
 
-An invalid or stale sensor value should not quietly become a confident control decision.
+Water and thermal reservoirs expose four separate trigger attachments:
+
+* Filled
+* High
+* Low
+* Empty
+
+These are roles, not four trigger subclasses. Any compatible measurement trigger can be attached to the appropriate role.
+
+Keeping the roles separate allows hard endpoint conditions and normal operating thresholds to coexist.
+
+## Rail Limit Trigger
+
+`TerraRegulatedRail` has a limit-trigger attachment used to prevent additional activation when the shared electrical resource is saturated.
 
 ## Triggers Versus Balancers
 
-A trigger answers a state question.
+A trigger answers a state question: "has this measurement crossed a condition?"
 
-A [[Balancers & Scheduling|balancer]] makes a control decision using several pieces of state.
-
-For example, "cistern below 30%" is a trigger-style question.
-
-"Should the well pump fill this cistern right now, given source reserve, destination level, and route state?" is a water-balancer question.
+A [[Balancers & Scheduling|balancer]] continuously determines which direction and intensity should be applied around a setpoint.
