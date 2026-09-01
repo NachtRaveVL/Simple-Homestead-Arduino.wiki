@@ -1,48 +1,48 @@
 # Rails
 
-Power rails give Terraduino a place to model shared electrical infrastructure.
+Power rails model shared electrical capacity so actuator decisions do not have to treat every load as electrically independent.
 
-The current rail object is intentionally simple.
+## Rail Base
 
-## Power Rail
+`TerraRail` is a registered object with:
 
-`TerraPowerRail` stores:
+* Rail identity/type
+* Power units
+* Linked actuator tracking
+* Capacity-change signal
+* `canActivate()` / `getCapacity()` interface
 
-* Rail type
-* Nominal voltage
-* Latest measured voltage
-* Enabled state
-* Optional enable callback
+Actuators attach to their parent rail through the normal attachment mechanism.
 
-Rail types can distinguish the common supply being represented while still allowing a custom rail.
+## Simple Rail
 
-## Why Model a Rail
+`TerraSimpleRail` limits how many linked actuators may be active at once.
 
-Homestead controllers often have equipment sharing one supply:
+It tracks:
 
-* Pumps
-* Valves
-* Heaters
-* Circulators
-* Remote-node power
-* Battery-backed loads
+* Current active count
+* Configured maximum active count
 
-Representing the supply gives the system a place to track and control that shared infrastructure instead of treating every actuator as electrically independent.
+This is useful when several similarly sized loads share one supply and a simple concurrency limit is sufficient.
 
-## Rail Enable
+## Regulated Rail
 
-A power rail can be enabled or disabled as a logical resource.
+`TerraRegulatedRail` models a measured power budget.
 
-The optional callback can connect that state to an external relay, DC distribution controller, or other suitable interface.
+It adds:
 
-## Voltage Monitoring
+* Maximum power
+* Power-usage sensor attachment
+* Limit-trigger attachment
 
-The rail can also store a measured voltage.
+The rail can reject new actuator activation when its measured/estimated capacity is too heavily used or its limit trigger is active.
 
-A voltage sensor can be used by application logic to decide whether the supply is healthy enough for a requested operation.
+## Linkages
 
-## Hardware Protection Still Comes First
+Rail capacity follows the actuators linked to the rail. Activation signals update the rail's current usage/count and can fire the capacity signal when available capacity changes.
 
-A rail object is not a breaker, fuse, battery-management system, or over-current protector.
+## Hardware Protection
 
-Use proper hardware protection for the actual voltage, current, wiring, battery, and environment.
+A rail object is not a breaker, fuse, BMS, current limiter, or overload protector.
+
+Use hardware protection sized for the actual supply, wiring, battery, motor, heater, and environmental conditions.
