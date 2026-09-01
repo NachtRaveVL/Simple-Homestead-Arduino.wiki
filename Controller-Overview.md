@@ -1,109 +1,107 @@
 # Controller Overview
 
-Terraduino provides a common controller around homestead resource and environmental systems.
+Terraduino provides the common controller and run-loop services around the homestead object model.
 
-The architecture is built from small objects with clear jobs rather than one large automation routine.
+The controller intentionally follows the same broad layout as Hydruino and Helioduino: registered objects, shared attachments, factory construction, scheduler/logger/publisher subsystems, and JSON/binary persistence.
 
-## Core Control Flow
+## Registered Object Families
 
-A typical control path looks like this:
+The current top-level objects are:
 
-1. A sensor produces a measurement.
-2. A trigger or balancer evaluates the condition.
-3. A route, resource, or thermal loop decides whether the requested operation is valid.
-4. An actuator receives the output request.
-5. The controller continues updating objects, schedules, logs, and published data.
+* `TerraActuator`
+* `TerraSensor`
+* `TerraReservoir`
+* `TerraRail`
 
-A water-transfer path adds another layer:
+`TerraIdentity` combines the object family, domain type, position index, display key string, and hashed key used by the registry.
 
-1. A source reports availability and reserve state.
-2. A destination storage object reports level and free capacity.
-3. A water route defines the transfer relationship.
-4. The water balancer decides whether the route should run.
-5. A pump or valve performs the physical transfer.
-6. Flow and level measurements confirm what happened.
+Triggers, balancers, activations, and attachments are subobjects. They use the same object identities and shared-pointer lookup path instead of maintaining parallel registries.
 
 ## Controller Responsibilities
 
-The `Terraduino` controller owns the system-wide services used by the objects.
+`Terraduino` provides:
 
-These include:
+* Object registration and identity lookup
+* `TerraFactory` convenience construction
+* Calibration storage
+* Shared pin/muxer/expander handling
+* Main control/data/misc run loops
+* `TerraScheduler`
+* `TerraLogger`
+* `TerraPublisher`
+* JSON/binary persistence
+* Optional network, GPS, storage, and tcMenu support
 
-* Object registration and lookup
-* Main update processing
-* System setup
-* Measurement mode
-* Scheduler
-* Logger
-* Publisher
-* Module registry
-* JSON and binary system persistence
-* Factory reconstruction
-* Optional networking and UI support
+The scheduler, logger, and publisher are public subsystem instances:
 
-## Resource Model
+```cpp
+terraController.scheduler;
+terraController.logger;
+terraController.publisher;
+```
 
-The main domain objects include:
+## Lifecycle
 
-* `TerraResource`
-* `TerraWaterSource`
-* `TerraWaterStorage`
-* `TerraCistern`
-* `TerraWaterRoute`
-* `TerraRainCatchment`
-* `TerraEnvironment`
-* `TerraThermalStore`
-* `TerraThermalLoop`
-
-Sensors and actuators connect the model to real hardware.
-
-## Configuration and Startup
-
-A normal lifecycle is:
+A normal sketch does this:
 
 1. Construct `Terraduino`.
-2. Call `init()` with the desired `TerraSystemSetup`.
-3. Register objects and configure relationships.
+2. Call `init()`.
+3. Create/register objects and connect their attachments.
 4. Call `launch()`.
-5. Call `update()` from the main loop.
+5. Call `update()` from `loop()`.
 
-The controller can be suspended without discarding its configured state.
+```cpp
+Terraduino terraController;
+
+void setup()
+{
+    terraController.init(Terra_SystemMode_Automatic,
+                         Terra_MeasurementMode_Metric);
+
+    auto tank = terraController.addWaterReservoir(2000.0f);
+    auto level = terraController.addRemoteSensor(Terra_SensorType_Level,
+                                                  Terra_UnitsType_LiqVolume_Liters);
+    tank->getWaterVolumeSensorAttachment().setObject(level);
+
+    terraController.launch();
+}
+
+void loop()
+{
+    terraController.update();
+}
+```
+
+The controller may be suspended and launched again without rebuilding the object graph.
+
+## Scheduler
+
+`TerraScheduler` automatically creates tracking processes for reservoirs with relevant linked transfer or conditioning actuators.
+
+Its reservoir stages are `Assess`, `Fill`, `Condition`, `Distribute`, and `Settle`. It is not a generic interval/daily callback scheduler.
+
+See [[Balancers & Scheduling]].
 
 ## Persistence
 
-Controller-level setup can be exported and imported as JSON or a compact versioned binary record.
+Controller state can be loaded/saved through EEPROM, SD card, WiFiStorage, or caller-provided JSON/binary streams where supported.
 
-Object data has matching serialized structures so the factory can rebuild supported sensors, actuators, resources, water objects, thermal objects, environment objects, and rails.
+Object records are reconstructed by the factory and attachment identities are resolved through the normal object registry.
 
-## Networking Is Optional
+## Networking
 
-Normal controller operation is local.
+Networking is optional.
 
-Remote sensors can be fed by MQTT, ESP-NOW, LoRa, RS-485, CAN, serial radio, or another transport without making any one transport part of the sensor abstraction.
+`TerraRemoteSensor` does not own a transport. Application code can feed it from MQTT, ESP-NOW, LoRa, RS-485, CAN, serial, or another source.
 
-The main controller only needs the reading, units, timestamp, and validity.
+The built-in publisher can publish polling-frame sensor data to MQTT when `TERRA_ENABLE_MQTT` is enabled and a connected `MQTTClient` is supplied.
 
 ## UI
 
-The shared tcMenu adapter layer is present.
+The shared tcMenu plumbing is present so Terra can follow the same controller-family UI layout.
 
-Terraduino-specific screens and menus are still TODO work. The structure is there so the UI can follow the same layout as Hydruino and Helioduino when that layer is implemented.
+Terraduino-specific screens and menus remain incomplete; normal controller operation does not depend on the GUI.
 
-## Host Tests
+## Tests
 
-The repository includes host-side tests for the resource, water, thermal, scheduling, persistence, string, and reconstruction logic.
-
-## Source Map
-
-The main source groups are:
-
-* `TerraResource.*` - normalized resource state
-* `TerraWater.*` - sources, routes, storage, cisterns, rain catchment, and first flush
-* `TerraEnvironment.*` - weather snapshots and derived conditions
-* `TerraThermal.*` - thermal stores and circulation loops
-* `TerraBalancers.*` - water and thermal decisions
-* `TerraSensors.*` / `TerraActuators.*` - physical I/O model
-* `TerraScheduler.*` - interval and daily task scheduling
-* `TerraData.*` / `TerraDatas.*` - persistent configuration
-* `TerraFactory.*` - reconstruction from object data
-* `TerraLogger.*` / `TerraPublisher.*` - events and measurements
+The current native CMake checkpoint intentionally exercises the standalone hardening/core-logic layer. Arduino-facing controller tests remain in the repository for broader development coverage without pretending the full Arduino dependency stack is a native host library.
