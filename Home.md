@@ -1,51 +1,53 @@
 # Terraduino Wiki
 
-Terraduino is a configurable automation controller for homestead resource and environmental systems built around Arduino-compatible microcontrollers. The current version is **Simple-Homestead-Arduino v0.7**.
+Terraduino is a configurable automation controller for homestead resource and environmental systems built around Arduino-compatible microcontrollers.
 
-The project is aimed at small properties, workshops, gardens, outbuildings, and off-grid or self-sufficiency systems where water, heat, weather, and shared resources need to be monitored or controlled.
+The current design follows the same general object/attachment model as Hydruino and Helioduino while using homestead-specific reservoir and scheduling behavior.
 
 A useful way to think about the system is:
 
 **Sensors → Measurements → Triggers / Balancers → Actuators**
 
-At the same time:
+For stored resources:
 
-**Sources → Routes → Storage → Resource State**
+**Reservoirs ← Actuator Attachments → Reservoirs**
 
-Weather and environmental measurements can influence those resource decisions.
+The scheduler evaluates that object graph and keeps the required transfer or conditioning actuators active.
 
 ## Main Pages
 
-* [[Controller Overview]] - System architecture, lifecycle, offline operation, and source layout
-* [[Objects & Data]] - Object identity, attachments, persistence, factory reconstruction, and calibration
-* [[Actuators]] - Pumps, valves, diverters, heaters, circulators, variable outputs, and runtime safety
-* [[Sensors]] - Local, callback, pin-backed, environmental, and remote sensors
-* [[Water Management]] - Sources, storage, cisterns, routes, rain catchment, and first flush
-* [[Environment & Thermal]] - Weather snapshots, dew point, freezing conditions, thermal stores, and circulation loops
-* [[Rails]] - Shared electrical-resource tracking
-* [[Triggers]] - Threshold and range conditions with hysteresis
-* [[Balancers & Scheduling]] - Water-transfer decisions, thermal circulation, and scheduled tasks
-* [[Measurements & Publishing]] - Units, logging, publishing, and remote-data freshness
-* [[Extra Goodies Supplied]] - Examples, host tests, optional UI, and support tools
+* [[Controller Overview]] - Controller lifecycle, registered object families, persistence, and subsystem layout
+* [[Objects & Data]] - Identity, registration, attachments, persistence, factory reconstruction, and calibration
+* [[Actuators]] - Relay, transfer-pump, variable actuators, activation handles, and reservoir/rail attachments
+* [[Sensors]] - Analog, binary, remote, and domain-specific measurement sensors
+* [[Reservoirs]] - Water/thermal reservoirs, infinite sources/sinks, transfer attachments, state triggers, and scheduler flow
+* [[Environment & Thermal]] - Environmental sensors, MQTT weather stations, thermal reservoirs, heaters, and circulators
+* [[Rails]] - Shared electrical capacity and regulated power limits
+* [[Triggers]] - Measurement value/range conditions with de-trigger tolerance and delay
+* [[Balancers & Scheduling]] - Linear-edge balancing and automatic reservoir stage scheduling
+* [[Measurements & Publishing]] - Measurement records, polling frames, logger output, CSV publishing, MQTT, and remote freshness
 
-## A Useful Mental Model
+## Object Model
 
-Terraduino does not treat a homestead as one giant smart-home system.
+Terraduino currently has four registered object families:
 
-A cistern is water storage. A well is a source. A route describes where water can move. A pump or valve performs the movement. A level sensor reports what is happening. A water balancer decides whether a transfer makes sense.
+* Actuators
+* Sensors
+* Reservoirs
+* Rails
 
-The same separation applies to stored heat and weather.
+Relationships are represented with attachments and object linkages. A pump connection, for example, is not a separate route object: the transfer actuator points at its source and destination reservoirs.
 
-That keeps the project focused on physical resources and infrastructure instead of becoming a general lights, cameras, and consumer-automation framework.
+Subobjects such as triggers and balancers attach to those registered objects but do not create another parallel registry.
 
 ## Offline First
 
-The controller is designed to run locally.
+Normal reservoir control, sensor polling, scheduling, logging, and local storage do not require an Internet connection.
 
-Water routing, cistern logic, thermal circulation, scheduling, logging, and local measurements do not require an Internet connection. Networking can be added when remote sensors, MQTT, remote control, or another external service is actually useful.
+Networking is enabled only when the installation needs WiFi/Ethernet access, MQTT publishing, remote UI, or another external service.
 
 ## Safety Boundary
 
-Terraduino can coordinate pumps, valves, heaters, and resource limits.
+Terraduino can supervise pumps, valves, heaters, circulators, and shared power limits.
 
-It does not replace pressure relief, pump protection, combustion safety, mains protection, potable-water treatment validation, or any other independent safety system required by the real installation.
+It does not replace pressure relief, pump protection, motor overloads, thermal cutoffs, backflow prevention, mains protection, or other independent safety systems required by the physical installation.
