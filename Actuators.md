@@ -1,70 +1,73 @@
 # Actuators
 
-Actuators are the outputs Terraduino uses to move water, route flow, circulate heat, or operate other homestead equipment.
+Actuators are Terraduino's controlled outputs. The current implementation keeps hardware output, activation arbitration, reservoir transfer, and shared-power checks separate.
 
 ## Actuator Base
 
-`TerraActuator` stores:
+`TerraActuator` provides:
 
-* Actuator type
-* Current activation
-* Output driver
-* Optional write callback
+* Actuator identity/type
 * Enable mode
-* Enabled and fault state
+* Resident activation handles
+* Continuous power usage
+* Parent rail attachment
+* Parent reservoir attachment
+* Optional user calibration
+* Activation-state signal
 
-The output is normalized so the higher-level logic does not have to know the exact GPIO or PWM representation.
+Actuators resolve their output from active `TerraActivationHandle` requests. An activation handle must remain resident while the request is active.
 
-## Output Requests
+## Concrete Classes
 
-Several requested output values can be combined according to the actuator's enable mode.
+The current concrete actuator classes are:
 
-This gives the controller one place to resolve overlapping requests instead of allowing several subsystems to fight over the same output.
+* `TerraRelayActuator` - Binary on/off output
+* `TerraRelayPumpActuator` - Binary resource-transfer output with source/destination reservoirs
+* `TerraVariableActuator` - Proportional analog/PWM output
 
-## Pump
+A variable pump class is reserved but not currently implemented.
 
-`TerraPump` adds a maximum continuous runtime.
+## Semantic Actuator Types
 
-If the pump runs longer than the configured limit, the actuator can stop and fault rather than running indefinitely.
+Pump, valve, circulator, fan, and heater are actuator **types**, not separate object hierarchies.
 
-This is useful protection for a failed level sensor, stuck route decision, or unexpected flow condition.
+The factory currently builds:
 
-It does not replace a real dry-run protector or motor overload device where one is required.
+* Pump → `TerraRelayPumpActuator`
+* Valve → `TerraRelayPumpActuator`
+* Circulator → `TerraRelayPumpActuator`
+* Fan → `TerraRelayActuator`
+* Heater → `TerraRelayActuator`
 
-The same `TerraPump` class can be used for cistern filling, transfer pumps, circulation support, or sump and drainage pumping. A sump pump does not require a separate actuator type. The surrounding sensor and trigger logic determines that the pump should start on a rising water condition and stop after the level falls to the configured low point.
+This is deliberate. A valve or circulator that transfers a resource needs the same source/destination reservoir relationship as a pump.
 
-For sump service, the maximum runtime fault can help catch a stuck level condition or a pump that cannot lower the pit as expected. It should be treated as supervisory protection, not as the only flood or motor protection.
+## Transfer Actuators
 
-## Valve
+`TerraRelayPumpActuator` adds:
 
-`TerraValve` provides simple open and close helpers.
+* Source reservoir attachment
+* Destination reservoir attachment
+* Continuous flow-rate measurement
+* Optional flow-rate sensor attachment
+* Pump-by-time and pump-by-volume helpers
+* Accumulated pump timing/volume tracking
 
-The physical valve may still need a relay, motor driver, latching circuit, or another interface appropriate to the hardware.
+The source/destination attachments are the connection between reservoirs. A separate route object is not required.
 
-## Diverter
+## Activation Attachments
 
-`TerraDiverter` provides primary and secondary route commands.
+`TerraActuatorAttachment` wraps the normal activation-handle lifecycle for higher-level objects and subobjects.
 
-A rainwater first-flush diverter is one natural use.
+It can store a repeatable activation setup, rate multiplier, and update callback while keeping the underlying handle resident for as long as the request is enabled.
 
-## Heater and Circulator
+## Rails and Reservoirs
 
-`TerraHeater` is a general controlled heat output.
+Before enabling, an actuator can be constrained by its attached power rail and reservoir state.
 
-`TerraCirculator` is a pump specialized for thermal circulation.
-
-## Variable Actuator
-
-`TerraVariableActuator` represents equipment that accepts a proportional command instead of only on/off control.
-
-## Drivers
-
-The actuator can use a `TerraOutputDriver` or an application callback.
-
-Pin-backed output configuration and output scale can be included in serialized actuator data.
+Transfer actuators also check source/destination reservoir conditions through their pump interface.
 
 ## Hardware Safety
 
-A controller output is not a power stage.
+An actuator object is not a power stage.
 
-Use correctly rated relays, contactors, motor controllers, fuses, pressure protection, electrical isolation, and other hardware appropriate to the actual pump, valve, heater, or load.
+Use correctly rated relays, contactors, motor drivers, overload protection, fuses, isolation, dry-run protection, pressure protection, and other independent hardware appropriate to the load.
