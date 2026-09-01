@@ -1,82 +1,58 @@
 # Environment & Thermal
 
-Terraduino uses local environmental measurements both for monitoring and for resource decisions such as freeze protection, rain capture, and thermal circulation.
+Terraduino keeps environmental measurements as sensors and thermal storage as reservoirs. There is no separate environment snapshot or thermal-loop object hierarchy in the current model.
 
-# Environment
+# Environmental Sensing
 
-`TerraEnvironment` stores the latest weather snapshot.
+Environmental values use the normal sensor classes.
 
-## Weather Snapshot
-
-The current snapshot can contain:
+Current convenience types cover:
 
 * Air temperature
-* Relative humidity
-* Barometric pressure
-* Rainfall
-* Rainfall rate
+* Humidity
+* Pressure
+* Rainfall / rain rate
 * Wind speed
 * Wind direction
 * Solar radiation
-* Timestamp
-* Per-field validity
 
-The validity mask matters because a weather station may not have every sensor fitted.
+These sensors can be used independently, attached to control logic, or collected by the publisher.
 
-## Derived Conditions
+## Weather Station
 
-The environment object can calculate dew point when temperature and humidity are available.
+The `WeatherStation` example demonstrates Terraduino acting as a network sensor station.
 
-It can also report whether the measured air temperature is at or below a configured freezing threshold.
+The sketch creates normal sensor objects, enables WiFi and MQTT, and passes a connected `MQTTClient` to the existing `TerraPublisher`.
 
-These are useful building blocks for drain-down, freeze protection, condensation awareness, and other homestead rules.
+This keeps MQTT out of the sensor classes: sensors measure; the publisher publishes.
 
-## Environment Versus Individual Sensors
+# Thermal Reservoirs
 
-A weather station can use individual Terraduino sensor objects and then copy the latest valid values into `TerraEnvironment`.
+`TerraThermalReservoir` represents finite thermal storage.
 
-The environment object is the shared snapshot. The sensor remains the hardware-facing measurement source.
+It provides:
 
-# Thermal
+* Maximum temperature used as the reservoir's 100% level reference
+* Temperature units
+* Medium-temperature sensor attachment
+* Filled/high/low/empty trigger attachments
+* Reservoir state/signals
 
-Thermal management is kept separate from solar-energy collection hardware.
+`TerraInfiniteThermalReservoir` represents an effectively inexhaustible thermal source or sink when a finite stored level is not meaningful.
 
-Terraduino is concerned with stored and distributed heat on the property.
+## Conditioning
 
-## Thermal Store
+The scheduler can place a thermal reservoir into its `Condition` stage when it is not high/filled and has a relevant conditioning actuator.
 
-`TerraThermalStore` tracks:
+Current conditioning relationships include:
 
-* Current temperature
-* Minimum target
-* Maximum target
-* Absolute maximum safety limit
-* Resource state
-* Attachments
+* Heater attached to the reservoir
+* Circulator whose source is the reservoir and whose destination is the same reservoir or not separately modeled
 
-A store may represent a hot-water tank, thermal mass, buffer tank, or another temperature-based storage system.
-
-## Thermal Loop
-
-`TerraThermalLoop` models differential circulation between a heat source and storage.
-
-It has:
-
-* Circulation-on temperature difference
-* Circulation-off temperature difference
-* Maximum storage temperature
-* Running state
-
-The separate on and off differences provide hysteresis.
-
-## Thermal Balancer
-
-`TerraThermalBalancer` evaluates the loop using source and storage temperatures.
-
-It can start circulation when useful heat is available and stop when the differential becomes too small or the store reaches its configured limit.
+For more general closed-loop setpoint control, `TerraLinearEdgeBalancer` can drive increment/decrement actuator attachments from a temperature sensor.
 
 ## Safety Boundary
 
-Software temperature limits are useful automation controls.
+Software temperature limits are supervisory controls.
 
-They do not replace pressure relief, over-temperature cutoffs, combustion controls, boiler safeties, or other hardware protection required by the real thermal system.
+They do not replace pressure relief, independent over-temperature cutoffs, combustion controls, boiler safeties, freeze protection required by the physical system, or correctly rated switching hardware.
