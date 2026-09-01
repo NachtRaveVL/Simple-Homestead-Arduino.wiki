@@ -1,82 +1,79 @@
 # Balancers & Scheduling
 
-Terraduino uses balancers for resource decisions and a scheduler for time-based work.
+Balancers and the scheduler solve different problems.
 
-Those are different jobs.
+**A balancer controls a measured value around a setpoint.**
 
-**A balancer answers whether a transfer or circulation action should run.**
+**The scheduler coordinates reservoir processing from the registered object graph.**
 
-**The scheduler decides when a configured task should be evaluated or executed.**
+# Balancers
 
-# Water Balancer
+`TerraBalancer` is a subobject that owns:
 
-`TerraWaterBalancer` works with water sources, routes, and cisterns.
+* Sensor attachment
+* Target setpoint
+* Target range
+* Measurement units
+* Increment actuator attachments
+* Decrement actuator attachments
+* Current balancing state
+* Enabled state
 
-It can choose a usable source based on priority while rejecting a source that is unavailable, faulted, disabled, or at its protected reserve.
+The balancer disables its actuator requests when disabled or when its sensor data is too old for the allowed polling-frame window.
 
-It can also choose:
+## Linear Edge Balancer
 
-* A cistern that needs fill
-* A cistern that can supply water
-* A safe transfer amount between two cisterns
+`TerraLinearEdgeBalancer` is the current concrete balancer.
 
-## Route Evaluation
+It can apply a hard edge or a linear ramp as the measured value moves away from the target range. This works for binary outputs and variable outputs through the same actuator-attachment interface.
 
-A route decision considers both ends of the transfer.
-
-Typical reasons not to run include:
-
-* Source unavailable
-* Source at reserve
-* Destination already above its stop level
-* Destination unable to accept more water
-* Route fault
-
-The destination start and stop levels provide hysteresis so a pump does not chatter around one threshold.
-
-## Flow Validation
-
-A water route can compare measured flow with configured minimum and maximum values.
-
-This is useful for detecting a commanded pump with no flow or an unexpectedly high flow condition.
-
-The physical system still needs independent pump and pressure protection.
-
-# Thermal Balancer
-
-`TerraThermalBalancer` evaluates a `TerraThermalLoop`.
-
-The loop starts when the source is sufficiently hotter than the store and stops at the lower differential.
-
-It also respects the configured maximum storage temperature.
+Typical uses include temperature conditioning, ventilation, or another process where one set of actuators drives a value upward and another drives it downward.
 
 # Scheduler
 
-`TerraScheduler` provides two basic task styles:
+`TerraScheduler` is the controller's automatic reservoir scheduler. It is not a generic interval/daily user callback queue.
 
-* Interval tasks
-* Daily tasks
+The scheduler scans registered reservoirs and creates a `TerraTracking` process when a reservoir has relevant linked actuators.
 
-An interval task runs after a configured number of milliseconds.
+## Tracking Stages
 
-A daily task runs at a configured minute of day and records the last day on which it ran.
+Each tracking process moves through:
 
-## Typical Scheduled Work
+* `Init`
+* `Assess`
+* `Fill`
+* `Condition`
+* `Distribute`
+* `Settle`
 
-Examples include:
+`Init` is bookkeeping; the normal process cycle begins at `Assess`.
 
-* Periodic weather logging
-* Daily resource reports
-* Pump exercise
-* Cistern inspection reminders
-* Nightly or morning state changes
-* Thermal checks
-* Maintenance callbacks
+### Assess
 
-The scheduler itself does not decide whether a pump is safe to run. It should call logic that still evaluates current resource and fault conditions.
+Checks whether the reservoir needs fill, has inbound transfer capability, can be conditioned, or has an outbound destination that needs resource.
 
-## Keeping Time and Control Separate
+### Fill
 
-A scheduled time is permission to check or start a process.
+Represents an inbound-transfer period. The stage ends when the reservoir reaches high/filled state or no valid inbound transfer remains.
 
-It should not override a low cistern, failed sensor, unsafe temperature, or another interlock just because the clock says the task is due.
+### Condition
+
+Used for thermal reservoirs with linked heater/circulator conditioning capability. The stage ends when the reservoir reaches high/filled state or no valid conditioning actuator remains.
+
+### Distribute
+
+Maintains outbound transfer requests while the source is not low/empty and a destination still needs fill.
+
+### Settle
+
+Clears the active stage requests briefly, then returns to `Assess`.
+
+## Actuator Requests
+
+Tracking stages maintain `TerraActuatorAttachment` requests. The attachment keeps its activation handle resident, so the scheduler is using the same actuator mechanism as the rest of the library rather than bypassing it.
+
+## Logging and Time
+
+Stage transitions are reported through `TerraLogger`, including begin/end messages and timing information.
+
+The scheduler also maintains daily twilight state, date-change notifications, and its report interval.
