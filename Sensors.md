@@ -1,32 +1,37 @@
 # Sensors
 
-Sensors provide the measurements Terraduino uses for water, weather, thermal, electrical, and infrastructure monitoring.
-
-The sensor layer supports local, callback, pin-backed, and remote data without changing the higher-level resource logic.
+Sensors provide the measurements used by Terraduino's reservoirs, triggers, balancers, rails, logger, and publisher.
 
 ## Sensor Base
 
-`TerraSensor` stores:
+`TerraSensor` stores the latest `TerraSingleMeasurement` and provides:
 
-* Sensor type
-* Latest measurement
-* Input driver
-* Optional read callback
-* Update interval
-* Last read time
+* Sensor identity/type
+* Measurement units
+* Polling-frame tracking
+* User calibration
+* Measurement signal
+* `takeMeasurement()` / `getMeasurement()`
 
-A sensor can use a driver, callback, or direct measurement assignment.
+The base sensor can also accept a measurement directly through `setMeasurement()`.
 
-## Sensor Types
+## Sensor Classes
 
-Convenience classes exist for:
+The current sensor classes are:
+
+* `TerraSensor`
+* `TerraBinarySensor`
+* `TerraAnalogSensor`
+* `TerraRemoteSensor`
+
+Convenience analog/binary classes provide domain defaults for:
 
 * Temperature
 * Humidity
 * Level
 * Pressure
 * Flow
-* Rainfall
+* Rainfall/rain rate
 * Wind speed
 * Wind direction
 * Solar radiation
@@ -34,55 +39,46 @@ Convenience classes exist for:
 * Current
 * Leak state
 
-There are also generic analog, binary, and remote sensor classes.
-
 ## Analog Sensors
 
-`TerraAnalogSensor` adds a linear calibration range.
+`TerraAnalogSensor` reads through `TerraAnalogPin` and applies the sensor's calibration/measurement units.
 
-This is useful for level transmitters, pressure sensors, analog flow devices, and other conditioned inputs.
-
-Calibration should be based on the installed sensor and physical range, not only the nominal breakout-board specification.
+Factory helpers are available for common calibrated analog level, temperature, and pressure inputs.
 
 ## Binary Sensors
 
-`TerraBinarySensor` represents active/inactive conditions.
+`TerraBinarySensor` reads a `TerraDigitalPin` and can register an interrupt where the selected pin/platform supports it.
 
-Typical uses include:
+`TerraLeakSensor` is the current convenience binary sensor.
 
-* Leak sensors
-* Float switches
-* Sump high-water switches
-* Pump fault contacts
-* Door or hatch contacts
-* Overflow switches
-
-A sump controller can use one float switch for a simple water-present condition, separate low/high floats for pump hysteresis, or an analog/continuous level sensor with threshold triggers. A separate high-water switch is useful when the installation needs an alarm input that is independent of the normal pump-control measurement.
-
-## Weather Sensors
-
-The individual weather sensor classes can feed a `TerraEnvironment` object or be used independently.
-
-Rainfall can represent accumulated millimeters or a rate in millimeters per hour.
+Float switches and other dry contacts can use the same binary-sensor path even when no dedicated convenience class exists.
 
 ## Remote Sensors
 
-`TerraRemoteSensor` stores a remote reading and tracks whether that report is still fresh.
+`TerraRemoteSensor` keeps the remote transport outside the object model.
 
-The sensor stays a remote sensor even when the reported measurement type is temperature, level, flow, or another domain value.
+It records:
 
-That distinction is useful when deciding whether a missing communication link should invalidate the reading.
+* Reported sensor type
+* Measurement units/value
+* Last report time
+* Stale timeout
+* Whether any report has been received
 
-## Pin-Backed Drivers
+Application code calls `receiveReport()` from whatever transport it uses. `isOnline()` reports whether the current remote value is still fresh.
 
-Sensor I/O is separated through input drivers.
+The `RemoteSensor` example demonstrates the transport-neutral side. The `WeatherStation` example demonstrates the opposite direction: Terraduino collects sensor values and publishes them through MQTT.
 
-This keeps the sensor model usable with normal GPIO, analog inputs, expanders, or another hardware adapter.
+## Sensor Attachments
 
-## Sensor Role
+Higher-level objects normally use `TerraSensorAttachment` rather than storing sensor pointers directly.
 
-A sensor answers "what is happening?"
+Examples include:
 
-A [[Triggers|trigger]] answers "has this crossed a condition?"
+* Water reservoir volume sensor
+* Water temperature sensor
+* Thermal reservoir temperature sensor
+* Pump flow-rate sensor
+* Regulated rail power-usage sensor
 
-A [[Balancers & Scheduling|balancer]] decides whether a resource-transfer or thermal-control action should run.
+This keeps object relationships serializable and resolvable through normal identity lookup.
