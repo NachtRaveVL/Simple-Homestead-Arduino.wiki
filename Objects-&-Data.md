@@ -1,113 +1,94 @@
 # Objects & Data
 
-Terraduino represents homestead infrastructure as objects with stable keys, names, state, and optional relationships.
+Terraduino uses the same identity, shared-pointer, attachment, and persistence ideas as the sibling controller libraries.
 
-## Object Base
+## Identity
 
-`TerraObject` stores:
+`TerraIdentity` identifies one registered object using:
 
-* Object type
-* Stable numeric key
-* Display name
-* Enabled state
-* Fault state
-* Fault message
+* Object family (`Actuator`, `Sensor`, `Reservoir`, or `Rail`)
+* Domain type (`Terra_ActuatorType`, `Terra_SensorType`, etc.)
+* Position index
+* Key string
+* Hashed numeric key
 
-The base class also provides the common `update()` entry point used by the controller.
+The position-based identity is what allows multiple objects of the same domain type without inventing application-specific names as a second lookup system.
+
+## TerraObject
+
+`TerraObject` supplies the common registered-object behavior:
+
+* Stable `TerraIdentity`
+* Revision/modified tracking
+* Shared-pointer lookup
+* Object linkage tracking
+* `update()` and low-memory hooks
+* `newSaveData()` persistence entry point
+
+Object-family behavior such as actuator enablement, sensor measurement, reservoir state, or rail capacity lives in the corresponding derived class rather than the base object.
 
 ## Attachments
 
-Attachments record relationships between objects.
+Attachments are the normal relationship mechanism.
 
-Examples include:
+Important attachment types include:
 
-* Cistern level sensor
-* Water-route pump or valve
-* Rainfall sensor
-* First-flush diverter
-* Thermal-loop circulator
-* Thermal-store temperature sensor
+* `TerraAttachment` - General object link
+* `TerraActuatorAttachment` - Resident activation request around an actuator
+* `TerraSensorAttachment` - Sensor measurement link/cache
+* `TerraTriggerAttachment` - Trigger state link
 
-The saved object data carries attachment records so those relationships can be reconstructed after configuration loading.
+`TerraDLinkObject` stores an identity/key and resolves it through the active controller. This is what allows saved relationships to be restored without serializing pointers.
 
-## System Data
+Examples:
 
-`TerraSystemData` contains the controller-level setup and a save sequence value.
+* Water reservoir → volume sensor
+* Thermal reservoir → temperature sensor
+* Reservoir → filled/high/low/empty triggers
+* Pump/valve/circulator → source and destination reservoirs
+* Actuator → parent rail
+* Regulated rail → power sensor and limit trigger
 
-The setup includes items such as:
+## Data Records
 
-* System name
-* Measurement mode
-* Control mode
-* Time-zone setting
-* Logger level
-* Publisher interval
+The current serialized records include:
 
-System data can be exported as JSON or a compact binary record.
-
-## Object Data
-
-The current serialized object records include:
-
+* `TerraSystemData`
+* `TerraCalibrationData`
 * `TerraObjectData`
 * `TerraSensorData`
 * `TerraActuatorData`
-* `TerraResourceData`
-* `TerraWaterStorageData`
-* `TerraCisternData`
-* `TerraWaterSourceData`
-* `TerraWaterRouteData`
-* `TerraRainCatchmentData`
-* `TerraThermalStoreData`
-* `TerraThermalLoopData`
-* `TerraPowerRailData`
-* `TerraEnvironmentData`
+* `TerraPumpActuatorData`
+* `TerraReservoirData`
+* `TerraWaterReservoirData`
+* `TerraThermalReservoirData`
+* `TerraInfiniteWaterReservoirData`
+* `TerraInfiniteThermalReservoirData`
+* `TerraRailData`
+* `TerraSimpleRailData`
+* `TerraRegulatedRailData`
+* Trigger and measurement subdata
 
-The runtime object does the work. The data record stores what is needed to rebuild it.
-
-## Sensor and Actuator Configuration
-
-Sensor data can retain:
-
-* Sensor type
-* Reported type for remote sensors
-* Units
-* Update interval
-* Stale timeout
-* Pin setup
-* Driver calibration
-* Sensor calibration
-
-Actuator data can retain:
-
-* Actuator type
-* Enable mode
-* Maximum continuous runtime
-* Pin setup
-* Output scale
-
-## Factory Reconstruction
-
-`TerraFactory` can construct supported runtime objects from the saved object records.
-
-This is important because persistence is only useful if the controller can turn the saved data back into the correct object type.
+The runtime object does the work. Its data record stores the configuration required to reconstruct it.
 
 ## JSON and Binary
 
-Human-readable JSON is useful for inspection and editing.
+`TerraData` supports JSON and binary serialization. Controller helpers provide EEPROM, SD, WiFiStorage, and custom-stream persistence paths where enabled.
 
-The system binary format is smaller and includes version/check information for compact local persistence.
+Binary data carries its data ID, structure size, version, and revision. JSON uses the same backing data classes in human-readable form.
 
-Neither format requires networking.
+## Factory Reconstruction
 
-## Naming and Renaming
+`TerraFactory::newObjectFromData()` and the object-family reconstruction functions create the matching runtime object from serialized data.
 
-Saved fields use physical meanings such as `capacityLiters`, `temperatureC`, and `fillStartPercent` rather than baking the project name into every data key.
+Factory convenience builders also allocate the next open identity position and register the object immediately.
 
-That keeps the persistent format focused on the system being represented.
+## Calibration
+
+`TerraCalibrationData` stores the simple linear transform used by sensors and actuators. The controller calibration store is keyed by the owning object's identity.
+
+Calibration belongs to the measurement/output object; it is not a separate hardware-driver abstraction.
 
 ## Practical Rule
 
-Save the configuration needed to rebuild the object after restart.
-
-Do not save temporary control-loop state unless restoring that exact state is intentional and safe.
+Use the existing identity/attachment path for relationships. Do not add a second name registry, raw-pointer relationship system, or parallel reconstruction path when an attachment already models the connection.
