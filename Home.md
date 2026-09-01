@@ -1,6 +1,6 @@
 # Terraduino Wiki
 
-Terraduino is a configurable automation controller for homestead resource and environmental systems built around Arduino-compatible microcontrollers.
+Terraduino is a configurable automation controller for homestead resource and environmental systems built around Arduino-compatible microcontrollers. The current version is **Simple-Homestead-Arduino v0.7.2.0**.
 
 The current design follows the same general object/attachment model as Hydruino and Helioduino while using homestead-specific reservoir and scheduling behavior.
 
@@ -26,6 +26,7 @@ The scheduler evaluates that object graph and keeps the required transfer or con
 * [[Triggers]] - Measurement value/range conditions with de-trigger tolerance and delay
 * [[Balancers & Scheduling]] - Linear-edge balancing and automatic reservoir stage scheduling
 * [[Measurements & Publishing]] - Measurement records, polling frames, logger output, CSV publishing, MQTT, and remote freshness
+* [[Extra Goodies Supplied]] - Examples, host tests, support tools, optional UI, and networking
 
 ## Object Model
 
