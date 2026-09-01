@@ -1,84 +1,74 @@
 # Measurements & Publishing
 
-Terraduino measurements carry a value, unit, timestamp, and validity flag.
+Terraduino keeps measurement data small and explicit, then publishes registered sensor values by polling frame.
 
-The model is intentionally small because the important part is keeping engineering meaning attached to the number.
+## Measurement Types
 
-## Measurement Record
+`TerraMeasurement` contains the common metadata:
 
-`TerraMeasurement` stores:
-
-* Value
-* Unit
+* Measurement class type
 * Timestamp
-* Valid flag
+* Polling frame
 
-Invalid data should not be treated as a real measurement.
+A measurement is considered set when it has a nonzero/valid polling frame.
+
+Concrete measurement records are:
+
+* `TerraBinaryMeasurement`
+* `TerraSingleMeasurement`
+* `TerraDoubleMeasurement`
+* `TerraTripleMeasurement`
+
+`TerraSingleMeasurement` is the normal sensor value/units pair used throughout the current controller.
 
 ## Units
 
-Terraduino includes units used by the current homestead domains, including:
+`Terra_UnitsType` covers the units needed by the controller family, including temperature, percentage, volume, flow rate, pressure, distance/rainfall, speed, direction/angle, irradiance, voltage, current, power, and raw values.
 
-* Temperature
-* Percentage
-* Pressure
-* Flow
-* Rainfall
-* Rainfall rate
-* Wind speed
-* Wind direction
-* Solar radiation
-* Voltage
-* Current
-* Raw normalized values
+Conversion helpers operate only where a compatible conversion exists. Attachments can request their own measurement units without changing the underlying sensor's physical meaning.
 
-Conversion helpers keep thresholds and displays consistent across measurement modes where a compatible conversion exists.
+## Polling Frames
 
-## Local and Remote Measurements
+The controller advances a polling frame for sensor collection.
 
-Local sensors can read from callbacks or pin-backed drivers.
+Sensors report measurements tagged with the frame. `TerraPublisher` tabulates those measurements into columns, one or more per sensor as required.
 
-`TerraRemoteSensor` receives reports supplied by an external transport.
-
-The remote sensor tracks:
-
-* Reported sensor type
-* Last report time
-* Stale timeout
-* Current online state
-
-The transport itself is deliberately outside the sensor class.
-
-## Stale Data
-
-A remote value that was correct an hour ago may no longer be useful for control.
-
-The stale timeout gives the main controller a way to distinguish a current reading from an old one.
-
-The balancing logic should make that distinction before acting on a remote measurement.
-
-## Logger
-
-`TerraLogger` records categorized system messages with a configured minimum log level.
-
-It keeps a small in-memory record set and can forward formatted messages to an optional text sink.
+If a sensor does not produce a fresh value before the frame advances, the publisher can carry the existing column value forward rather than inventing a new measurement.
 
 ## Publisher
 
-`TerraPublisher` handles periodic data output.
+`TerraPublisher` currently supports:
 
-The destination can be a local file, network transport, application callback, or another adapter without changing the measurement objects.
+* SD card CSV output
+* WiFiStorage CSV output when available
+* MQTT publishing when enabled
+* `getPublishSignal()` for application-side consumers
 
-## Networking Is Not Required
+The publisher derives its columns from registered sensors. Sensor code calls the normal publisher helper rather than managing column indices itself.
 
-Local logging and local control are normal supported configurations.
+`WeatherStation` is the reference MQTT example.
 
-Remote sensors and MQTT obviously require some transport, but cistern management, thermal circulation, weather monitoring, and scheduled local tasks do not.
+## Remote Measurements
+
+`TerraRemoteSensor` receives externally supplied values with `receiveReport()` and tracks a stale timeout.
+
+The transport remains application-owned. A remote sensor can therefore be fed from MQTT, serial, CAN, RS-485, ESP-NOW, LoRa, or another transport without changing its Terraduino identity.
+
+## Logger
+
+`TerraLogger` is separate from measurement publishing.
+
+It provides filtered info/warning/error events and can write to:
+
+* Serial debug output when enabled
+* SD card text logs
+* WiFiStorage text logs when available
+* `getLogSignal()` listeners
+
+Scheduler stage transitions and actuator/process events use the same logger path.
 
 ## Sampling Versus Publishing
 
-Sensors should be sampled at the rate required by the control problem.
+Sample at the rate required by the control problem. Publish at the rate required by storage or monitoring.
 
-Historical publishing can usually be slower.
-
-A flow sensor used to detect a failed pump may need much faster updates than a weather value being recorded for later review.
+A pump-flow interlock may need much faster sensor updates than a weather value being recorded for long-term history.
