@@ -23,7 +23,7 @@ Concrete measurement records are:
 
 ## Units
 
-`Terra_UnitsType` covers the units needed by the controller family, including temperature, percentage, volume, flow rate, pressure, distance/rainfall, speed, direction/angle, irradiance, voltage, current, power, and raw values.
+`Terra_UnitsType` covers the units used by Terraduino, including temperature, percentage, volume, flow rate, pressure, distance/rainfall, speed, direction/angle, irradiance, voltage, current, power, and raw values.
 
 Conversion helpers operate only where a compatible conversion exists. Attachments can request their own measurement units without changing the underlying sensor's physical meaning.
 
