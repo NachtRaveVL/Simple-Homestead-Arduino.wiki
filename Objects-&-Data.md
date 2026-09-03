@@ -1,6 +1,6 @@
 # Objects & Data
 
-Terraduino uses the same identity, shared-pointer, attachment, and persistence ideas as the sibling controller libraries.
+Terraduino uses identities, shared pointers, attachments, and serialized data to keep object relationships stable across runtime and persistence.
 
 ## Identity
 
@@ -79,7 +79,7 @@ Binary data carries its data ID, structure size, version, and revision. JSON use
 
 ## Factory Reconstruction
 
-`TerraFactory::newObjectFromData()` and the object-family reconstruction functions create the matching runtime object from serialized data.
+`newObjectFromData()` and the object-family reconstruction functions create the matching runtime object from serialized data.
 
 Factory convenience builders also allocate the next open identity position and register the object immediately.
 
