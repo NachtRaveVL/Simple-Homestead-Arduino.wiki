@@ -2,7 +2,7 @@
 
 Terraduino is a configurable automation controller for homestead resource and environmental systems built around Arduino-compatible microcontrollers. The current version is **Simple-Homestead-Arduino v0.7.2.0**.
 
-The current design follows the same general object/attachment model as Hydruino and Helioduino while using homestead-specific reservoir and scheduling behavior.
+The current design uses registered objects and attachments to model homestead-specific reservoir, transfer, environmental, and scheduling behavior.
 
 A useful way to think about the system is:
 
