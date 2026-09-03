@@ -25,8 +25,6 @@ The current concrete actuator classes are:
 * `TerraRelayPumpActuator` - Binary resource-transfer output with source/destination reservoirs
 * `TerraVariableActuator` - Proportional analog/PWM output
 
-A variable pump class is reserved but not currently implemented.
-
 ## Semantic Actuator Types
 
 Pump, valve, circulator, fan, and heater are actuator **types**, not separate object hierarchies.
