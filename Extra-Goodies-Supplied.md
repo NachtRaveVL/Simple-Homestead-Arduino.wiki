@@ -62,17 +62,15 @@ Examples and hardware bring-up remain part of the validation process.
 
 ## Enum and String Tools
 
-Terraduino uses the same compact string/enum approach as the sibling controller libraries.
+Terraduino uses compact string tables and generated enum decode data to reduce repeated text and parsing overhead.
 
-String tables keep repeated text out of normal object code, and generated enum decode data is used for compact JSON/string import paths where supported.
+Generated enum decode data is used for compact JSON/string import paths where supported.
 
 `keywords.txt` is also supplied for Arduino syntax highlighting of the current public Terra types, helpers, and feature flags.
 
 ## Optional UI
 
-Terraduino carries the shared tcMenu/display/input infrastructure used by the controller family.
-
-GUI support can be removed with `TERRA_DISABLE_GUI`. The shared adapter layer is present, while Terra-specific screens and menus are still an area that can grow as the controller surface settles.
+GUI support is optional and can be removed with `TERRA_DISABLE_GUI`. tcMenu/display/input adapters are included for builds that enable the UI.
 
 ## Optional Networking
 
