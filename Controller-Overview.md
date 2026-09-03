@@ -2,7 +2,7 @@
 
 Terraduino provides the common controller and run-loop services around the homestead object model.
 
-The controller intentionally follows the same broad layout as Hydruino and Helioduino: registered objects, shared attachments, factory construction, scheduler/logger/publisher subsystems, and JSON/binary persistence.
+The controller is organized around registered objects, attachments, factory construction, scheduler/logger/publisher subsystems, and JSON/binary persistence.
 
 ## Registered Object Families
 
@@ -98,9 +98,7 @@ The built-in publisher can publish polling-frame sensor data to MQTT when `TERRA
 
 ## UI
 
-The shared tcMenu plumbing is present so Terra can follow the same controller-family UI layout.
-
-Terraduino-specific screens and menus remain incomplete; normal controller operation does not depend on the GUI.
+tcMenu/display/input support is optional. Normal controller operation does not depend on the GUI.
 
 ## Tests
 
